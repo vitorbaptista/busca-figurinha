@@ -1997,6 +1997,37 @@ html.scan-active body {
   border-color: var(--gold-deep);
   box-shadow: 0 0 0 3px rgba(240, 198, 75, 0.4);
 }
+.collection-search-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48px;
+  gap: 8px;
+  align-items: stretch;
+}
+.voice-search-button {
+  width: 48px;
+  min-height: 48px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--cream);
+  color: var(--ink);
+  font-size: 1.22rem;
+  line-height: 1;
+  box-shadow: 3px 3px 0 var(--paper-edge);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.15s ease,
+    opacity 0.15s ease;
+}
+.voice-search-button:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--paper-edge);
+}
+.voice-search-button-on {
+  background: var(--gold);
+}
+.voice-search-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
 
 .collection-empty {
   text-align: center;

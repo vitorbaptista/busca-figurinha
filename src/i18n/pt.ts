@@ -240,6 +240,16 @@ export const pt = {
     importCta: 'Colar lista',
   },
 
+  voice: {
+    listen: 'Ouvir códigos',
+    stop: 'Parar de ouvir',
+    blocked: 'Microfone bloqueado',
+    unavailable: 'Voz indisponível neste navegador',
+    starting: 'Abrindo microfone…',
+    listening: 'Ouvindo códigos',
+    error: 'Não consegui ouvir códigos',
+  },
+
   // Importar a lista de outro app (cola um texto do WhatsApp / outro álbum → vira coleção ou lista).
   importList: {
     title: 'Importar a lista',
