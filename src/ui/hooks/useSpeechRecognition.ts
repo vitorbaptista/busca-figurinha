@@ -21,7 +21,11 @@ export interface UseSpeechRecognitionOptions {
   continuous?: boolean;
   interimResults?: boolean;
   maxAlternatives?: number;
+  restartOnEnd?: boolean;
+  onStart?: () => void;
   onResult?: (result: SpeechTranscriptResult) => void;
+  onError?: (error: SpeechRecognitionErrorCode) => void;
+  onEnd?: () => void;
 }
 
 export interface UseSpeechRecognitionReturn {
@@ -59,6 +63,7 @@ export function useSpeechRecognition(
       setStatus('error');
       setError('aborted');
       wantsListeningRef.current = false;
+      optionsRef.current.onError?.('aborted');
     }
   }, []);
 
@@ -80,16 +85,22 @@ export function useSpeechRecognition(
       continuous: optionsRef.current.continuous,
       interimResults: optionsRef.current.interimResults,
       maxAlternatives: optionsRef.current.maxAlternatives,
-      restartOnEnd: () => wantsListeningRef.current,
-      onStart: () => setStatus('listening'),
+      restartOnEnd: () => shouldRestartOnEnd(optionsRef.current) && wantsListeningRef.current,
+      onStart: () => {
+        setStatus('listening');
+        optionsRef.current.onStart?.();
+      },
       onResult: (result) => optionsRef.current.onResult?.(result),
       onError: (nextError) => {
         wantsListeningRef.current = false;
         setError(nextError);
         setStatus('error');
+        optionsRef.current.onError?.(nextError);
       },
       onEnd: () => {
-        if (!wantsListeningRef.current) {
+        optionsRef.current.onEnd?.();
+        if (!wantsListeningRef.current || !shouldRestartOnEnd(optionsRef.current)) {
+          wantsListeningRef.current = false;
           setStatus('idle');
           return;
         }
@@ -107,4 +118,8 @@ export function useSpeechRecognition(
   }, []);
 
   return { status, error, start, stop, abort };
+}
+
+function shouldRestartOnEnd(options: UseSpeechRecognitionOptions): boolean {
+  return options.restartOnEnd ?? options.continuous ?? true;
 }

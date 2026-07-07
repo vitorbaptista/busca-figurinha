@@ -3,6 +3,15 @@
 Notable changes to the sticker scanner. Newest first. No formal releases yet (deploys on push to
 `main`), so entries are grouped by date. Keep this updated when you ship something notable.
 
+## 2026-07-07 — Busca por voz vira toque-para-falar
+
+### Changed
+- A busca por voz da **Coleção** agora escuta uma vez por toque no microfone, em vez de ficar ouvindo
+  sem parar. Isso reduz ruído de fundo, economiza processamento e evita resultados aleatórios depois
+  de silêncio.
+- Com `?voiceDebug` na URL, o console do navegador mostra tempos e alternativas ouvidas pela voz
+  para ajudar a ajustar desempenho e precisão.
+
 ## 2026-07-07 — Busca por voz na Coleção
 
 ### Added

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { CollectionStore, TeamGroup } from '../../types';
 import { checklist } from '../../data/checklist';
 import { matchSpokenTeamCode } from '../../domain/speechCode';
@@ -22,30 +22,54 @@ export function CollectionScreen({ collection, repeats, wants }: CollectionScree
 
   const [query, setQuery] = useState('');
   const [importing, setImporting] = useState(false);
+  const [voiceNotice, setVoiceNotice] = useState('');
 
   const owned = collection.codes();
   const total = checklist.total;
   const pct = total === 0 ? 0 : Math.round((owned.size / total) * 100);
 
+  const voiceDebug = useMemo(() => new URLSearchParams(window.location.search).has('voiceDebug'), []);
   const acceptedCodes = useMemo(() => new Set(checklist.teams.map((team) => team.teamCode)), []);
   const teams = useMemo(() => filterTeams(checklist.teams, query), [query]);
 
   // Measure the pinned header so the "Grupo X" labels can pin flush below it as you scroll.
   const headerRef = useStickyOffset();
+  const voiceSessionRef = useRef<VoiceSession | null>(null);
+  const stopSpeechRef = useRef<(() => void) | null>(null);
   const speech = useSpeechRecognition({
     lang: 'pt-BR',
-    continuous: true,
+    continuous: false,
     interimResults: false,
     maxAlternatives: 5,
+    restartOnEnd: false,
+    onStart: () => logVoiceDebug(voiceDebug, 'browser-start', voiceSessionRef.current),
+    onEnd: () => logVoiceDebug(voiceDebug, 'browser-end', voiceSessionRef.current),
+    onError: (error) => {
+      stopVoiceTimeout(voiceSessionRef.current);
+      logVoiceDebug(voiceDebug, 'browser-error', voiceSessionRef.current, { error });
+    },
     onResult: (result) => {
       if (!result.isFinal) return;
+      const alternatives = result.alternatives.map((alternative) => alternative.transcript);
       const code = matchSpokenTeamCode(
-        result.alternatives.map((alternative) => alternative.transcript),
+        alternatives,
         acceptedCodes,
       );
-      if (!code) return;
+      logVoiceDebug(voiceDebug, 'result', voiceSessionRef.current, { alternatives, code });
+      if (!code) {
+        setVoiceNotice(pt.voice.notUnderstood);
+        stopVoiceTimeout(voiceSessionRef.current);
+        stopSpeechRef.current?.();
+        return;
+      }
       setQuery(code);
-      window.requestAnimationFrame(() => headerRef.current?.scrollIntoView({ block: 'start' }));
+      setVoiceNotice(pt.voice.found(code));
+      stopVoiceTimeout(voiceSessionRef.current);
+      stopSpeechRef.current?.();
+      window.requestAnimationFrame(() => {
+        headerRef.current?.scrollIntoView({ block: 'start' });
+        logVoiceDebug(voiceDebug, 'paint-after-query', voiceSessionRef.current, { code });
+      });
     },
   });
   const {
@@ -54,10 +78,20 @@ export function CollectionScreen({ collection, repeats, wants }: CollectionScree
     start: startSpeech,
     stop: stopSpeech,
   } = speech;
+  stopSpeechRef.current = stopSpeech;
 
   useEffect(() => {
-    if (importing) stopSpeech();
+    if (!importing) return;
+    stopVoiceTimeout(voiceSessionRef.current);
+    stopSpeech();
   }, [importing, stopSpeech]);
+
+  useEffect(
+    () => () => {
+      stopVoiceTimeout(voiceSessionRef.current);
+    },
+    [],
+  );
 
   const voiceUnavailable = speechStatus === 'unsupported';
   const voiceListening = speechStatus === 'starting' || speechStatus === 'listening';
@@ -66,7 +100,7 @@ export function CollectionScreen({ collection, repeats, wants }: CollectionScree
     : voiceListening
       ? pt.voice.stop
       : pt.voice.listen;
-  const voiceMessage =
+  const voiceStatusMessage =
     speechStatus === 'error'
       ? speechError === 'not-allowed' || speechError === 'service-not-allowed'
         ? pt.voice.blocked
@@ -78,11 +112,26 @@ export function CollectionScreen({ collection, repeats, wants }: CollectionScree
           : voiceUnavailable
             ? pt.voice.unavailable
             : '';
+  const voiceMessage = voiceStatusMessage || voiceNotice;
   const toggleVoice = () => {
     if (voiceUnavailable) return;
     if (voiceListening) {
+      logVoiceDebug(voiceDebug, 'manual-stop', voiceSessionRef.current);
+      stopVoiceTimeout(voiceSessionRef.current);
       stopSpeech();
     } else {
+      const session: VoiceSession = {
+        startedAt: performance.now(),
+        timeout: window.setTimeout(() => {
+          session.timeout = null;
+          logVoiceDebug(voiceDebug, 'timeout', session);
+          setVoiceNotice(pt.voice.notUnderstood);
+          stopSpeechRef.current?.();
+        }, 4500),
+      };
+      voiceSessionRef.current = session;
+      setVoiceNotice('');
+      logVoiceDebug(voiceDebug, 'tap-start', session);
       startSpeech();
     }
   };
@@ -186,4 +235,27 @@ function normalizeSearchText(value: string): string {
 
 function normalizeCodeSearch(value: string): string {
   return normalizeSearchText(value).replace(/\s+/g, '');
+}
+
+interface VoiceSession {
+  startedAt: number;
+  timeout: number | null;
+}
+
+function stopVoiceTimeout(session: VoiceSession | null): void {
+  if (!session?.timeout) return;
+  window.clearTimeout(session.timeout);
+  session.timeout = null;
+}
+
+function logVoiceDebug(
+  enabled: boolean,
+  event: string,
+  session: VoiceSession | null,
+  details: Record<string, unknown> = {},
+): void {
+  if (!enabled) return;
+  const elapsedMs = session ? Math.round(performance.now() - session.startedAt) : null;
+  performance.mark(`voice:${event}`);
+  console.info('[voiceDebug]', { event, elapsedMs, ...details });
 }
