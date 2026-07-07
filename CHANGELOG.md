@@ -3,6 +3,17 @@
 Notable changes to the sticker scanner. Newest first. No formal releases yet (deploys on push to
 `main`), so entries are grouped by date. Keep this updated when you ship something notable.
 
+## 2026-07-07 — Busca por voz na Coleção
+
+### Added
+- A tela **Coleção** agora tem um botão de microfone ao lado de **"Buscar time ou código"**. No Chrome
+  Android, dá pra falar códigos de seção/time como **MEX**, **RSA** ou **CIV** (também soletrando:
+  "eme e xis", "erre esse a", "cê i vê") e o app preenche a busca com o código reconhecido.
+
+### Notes
+- A busca por voz usa o reconhecimento de fala do próprio navegador. No Chrome, esse recurso pode
+  depender de internet e pode não funcionar offline. O app continua sem backend próprio.
+
 ## 2026-06-23 — Coca-Cola até CC14 e listas com "(×2)" carregam certo
 
 ### Added

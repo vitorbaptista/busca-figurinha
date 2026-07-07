@@ -1,8 +1,10 @@
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { CollectionStore, TeamGroup } from '../../types';
 import { checklist } from '../../data/checklist';
+import { matchSpokenTeamCode } from '../../domain/speechCode';
 import { pt } from '../../i18n/pt';
 import { useStickyOffset, useStore } from '../hooks';
+import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
 import { ProgressBar } from '../components/ProgressBar';
 import { AlbumGrid } from '../components/AlbumGrid';
 import { ImportSheet } from '../components/ImportSheet';
@@ -25,10 +27,65 @@ export function CollectionScreen({ collection, repeats, wants }: CollectionScree
   const total = checklist.total;
   const pct = total === 0 ? 0 : Math.round((owned.size / total) * 100);
 
+  const acceptedCodes = useMemo(() => new Set(checklist.teams.map((team) => team.teamCode)), []);
   const teams = useMemo(() => filterTeams(checklist.teams, query), [query]);
 
   // Measure the pinned header so the "Grupo X" labels can pin flush below it as you scroll.
   const headerRef = useStickyOffset();
+  const speech = useSpeechRecognition({
+    lang: 'pt-BR',
+    continuous: true,
+    interimResults: false,
+    maxAlternatives: 5,
+    onResult: (result) => {
+      if (!result.isFinal) return;
+      const code = matchSpokenTeamCode(
+        result.alternatives.map((alternative) => alternative.transcript),
+        acceptedCodes,
+      );
+      if (!code) return;
+      setQuery(code);
+      window.requestAnimationFrame(() => headerRef.current?.scrollIntoView({ block: 'start' }));
+    },
+  });
+  const {
+    status: speechStatus,
+    error: speechError,
+    start: startSpeech,
+    stop: stopSpeech,
+  } = speech;
+
+  useEffect(() => {
+    if (importing) stopSpeech();
+  }, [importing, stopSpeech]);
+
+  const voiceUnavailable = speechStatus === 'unsupported';
+  const voiceListening = speechStatus === 'starting' || speechStatus === 'listening';
+  const voiceLabel = voiceUnavailable
+    ? pt.voice.unavailable
+    : voiceListening
+      ? pt.voice.stop
+      : pt.voice.listen;
+  const voiceMessage =
+    speechStatus === 'error'
+      ? speechError === 'not-allowed' || speechError === 'service-not-allowed'
+        ? pt.voice.blocked
+        : pt.voice.error
+      : speechStatus === 'listening'
+        ? pt.voice.listening
+        : speechStatus === 'starting'
+          ? pt.voice.starting
+          : voiceUnavailable
+            ? pt.voice.unavailable
+            : '';
+  const toggleVoice = () => {
+    if (voiceUnavailable) return;
+    if (voiceListening) {
+      stopSpeech();
+    } else {
+      startSpeech();
+    }
+  };
 
   return (
     <div class="screen collection-screen">
@@ -50,13 +107,29 @@ export function CollectionScreen({ collection, repeats, wants }: CollectionScree
         <div class="collection-percent">
           {owned.size >= total ? pt.collection.complete : `${pct}%`}
         </div>
-        <input
-          class="search-input"
-          type="search"
-          placeholder={pt.collection.searchPlaceholder}
-          value={query}
-          onInput={(e) => setQuery((e.currentTarget as HTMLInputElement).value)}
-        />
+        <div class="collection-search-row">
+          <input
+            class="search-input"
+            type="search"
+            placeholder={pt.collection.searchPlaceholder}
+            value={query}
+            onInput={(e) => setQuery((e.currentTarget as HTMLInputElement).value)}
+          />
+          <button
+            class={`voice-search-button ${voiceListening ? 'voice-search-button-on' : ''}`}
+            type="button"
+            onClick={toggleVoice}
+            disabled={voiceUnavailable}
+            aria-label={voiceLabel}
+            title={voiceLabel}
+            aria-pressed={voiceListening}
+          >
+            🎙
+          </button>
+        </div>
+        <p class="sr-only" role="status" aria-live="polite">
+          {voiceMessage}
+        </p>
       </header>
 
       {teams.length === 0 ? (
