@@ -1,19 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { matchSpokenTeamCode } from './speechCode';
 
-const acceptedCodes = new Set(['MEX', 'RSA', 'CIV']);
+const acceptedCodes = new Set(['MEX', 'RSA', 'CIV', 'CC', 'FWC']);
 
 describe('matchSpokenTeamCode', () => {
   it('matches direct known codes', () => {
     expect(matchSpokenTeamCode(['MEX'], acceptedCodes)).toBe('MEX');
     expect(matchSpokenTeamCode(['rsa'], acceptedCodes)).toBe('RSA');
     expect(matchSpokenTeamCode(['CIV'], acceptedCodes)).toBe('CIV');
+    expect(matchSpokenTeamCode(['cc'], acceptedCodes)).toBe('CC');
+    expect(matchSpokenTeamCode(['FWC'], acceptedCodes)).toBe('FWC');
   });
 
   it('matches spelled letter sequences', () => {
     expect(matchSpokenTeamCode(['eme e xis'], acceptedCodes)).toBe('MEX');
     expect(matchSpokenTeamCode(['erre esse a'], acceptedCodes)).toBe('RSA');
     expect(matchSpokenTeamCode(['cê i vê'], acceptedCodes)).toBe('CIV');
+    expect(matchSpokenTeamCode(['cê cê'], acceptedCodes)).toBe('CC');
+    expect(matchSpokenTeamCode(['efe dábliu cê'], acceptedCodes)).toBe('FWC');
   });
 
   it('matches separated single letters', () => {

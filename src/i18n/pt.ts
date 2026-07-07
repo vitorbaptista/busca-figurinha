@@ -248,6 +248,8 @@ export const pt = {
     starting: 'Abrindo microfone…',
     listening: 'Ouvindo códigos',
     error: 'Não consegui ouvir códigos',
+    notUnderstood: 'Não entendi o código',
+    found: (code: string) => `Buscando ${code}`,
   },
 
   // Importar a lista de outro app (cola um texto do WhatsApp / outro álbum → vira coleção ou lista).
