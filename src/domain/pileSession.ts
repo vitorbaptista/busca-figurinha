@@ -24,6 +24,8 @@ export interface PileSession {
   takenForFriends(): string[];
   /** Every distinct code read so far. */
   wholePile(): string[];
+  /** Remove a read so it no longer appears in the finish-step report. */
+  removeByCode(code: string): boolean;
   /** Build the finish-step report. Pure: does NOT clear (reset() is explicit). */
   finish(): PileReport;
   /** Clear everything (start a fresh trade). */
@@ -50,6 +52,7 @@ export function createPileSession(): PileSession {
     takenForMe: () => codesWhere('take-mine'),
     takenForFriends: () => codesWhere('take-friends'),
     wholePile: () => [...reads.keys()],
+    removeByCode: (code) => reads.delete(code),
     finish: () => ({
       taken: [...reads.values()].filter((r) => r.kind === 'take-mine').map((r) => r.entry),
       wholePile: [...reads.keys()],

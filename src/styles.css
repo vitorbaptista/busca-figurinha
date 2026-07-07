@@ -1183,8 +1183,21 @@ html.scan-active body {
   background: var(--cream);
   border: 2px solid var(--ink);
   border-radius: 3px;
-  padding: 5px 8px 6px;
+  padding: 5px 5px 6px 8px;
   box-shadow: 2px 2px 0 rgba(15, 60, 39, 0.5);
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+.rd.removing {
+  opacity: 0;
+  transform: translateY(6px) scale(0.96);
+  pointer-events: none;
+}
+.rd-copy {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 .rd .rc {
   font-family: var(--font-head);
@@ -1225,6 +1238,33 @@ html.scan-active body {
 .rd .rs.rep::before {
   background: var(--dupe);
   transform: rotate(45deg);
+}
+.rd-remove {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--cream-dim);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  font-family: var(--font-head);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+  -webkit-tap-highlight-color: transparent;
+}
+.rd-remove:active {
+  background: var(--dupe-soft);
+  color: var(--dupe);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rd {
+    transition: none;
+  }
 }
 
 /* ---- THE VERDICT — the hero, a print ticket docked at the bottom ---- */
