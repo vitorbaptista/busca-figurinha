@@ -95,6 +95,7 @@ export function ConferirScreen({
         code: entry.code,
         label: entry.display,
         tag: v.take ? pt.conferir.takeWord.replace('!', '') : pt.conferir.skipWord,
+        counterKey: v.kind === 'take-mine' ? 'neededCount' : 'repeatedCount',
       });
 
       if (pileSession.add(entry, v.kind)) added++;
@@ -161,6 +162,11 @@ export function ConferirScreen({
         processMatches={processMatches}
         counters={pileCounters()}
         externalAnnounce={importAnnounce || undefined}
+        onRemoveRecent={(code) => {
+          const removed = pileSession.removeByCode(code);
+          if (removed) bumpTally((n) => n + 1);
+          return removed;
+        }}
         renderVerdict={(state, actions) => (
           <ConferirVerdict state={state} onManual={actions.openManual} />
         )}

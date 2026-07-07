@@ -101,6 +101,8 @@ export const pt = {
     wrong: 'Não é essa?',
     wrongLabel: 'Marcar leitura como errada e digitar o código certo',
     discarded: 'Leitura descartada',
+    removeRecent: (label: string) => `Remover leitura ${label}`,
+    removed: 'Leitura removida',
   },
 
   // "Conferir figurinhas" — point the camera at the OTHER person's pile while trading.

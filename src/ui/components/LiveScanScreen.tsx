@@ -8,6 +8,7 @@ import { MultiResult, type MultiResultText, type ScanResultItem } from './MultiR
 import { ScanShell } from './ScanShell';
 
 type CounterKey = 'neededCount' | 'repeatedCount';
+const recentRemoveMs = 180;
 
 export interface LiveScanCounters {
   neededCount: number;
@@ -20,14 +21,18 @@ export interface RecentScanItem {
   code: string;
   label: string;
   tag?: string;
+  counterKey?: CounterKey;
+  removing?: boolean;
 }
+
+type RecentScanUpdate = Omit<RecentScanItem, 'id' | 'removing'>;
 
 export interface LiveScanUpdate<VerdictState> {
   verdict: VerdictState | null;
   items: ScanResultItem[];
   announce: string;
   counterDelta?: Partial<Record<CounterKey, number>>;
-  recent?: Omit<RecentScanItem, 'id'>[];
+  recent?: RecentScanUpdate[];
   feedback?: ScanOutcome;
 }
 
@@ -62,6 +67,7 @@ export interface LiveScanScreenProps<VerdictState> {
   multiText?: MultiResultText;
   onDiscardCode?: (code: string) => boolean;
   renderManualExtra?: (actions: { closeManual: () => void }) => ComponentChildren;
+  onRemoveRecent?: (code: string, outcome: ScanOutcome) => boolean;
 }
 
 const defaultCounters: LiveScanCounters = { neededCount: 0, repeatedCount: 0 };
@@ -91,8 +97,10 @@ export function LiveScanScreen<VerdictState>({
   multiText,
   onDiscardCode,
   renderManualExtra,
+  onRemoveRecent,
 }: LiveScanScreenProps<VerdictState>) {
   const multiTimerRef = useRef<number | undefined>(undefined);
+  const recentRemoveTimersRef = useRef<number[]>([]);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const flashCounter = useRef(0);
 
@@ -114,6 +122,16 @@ export function LiveScanScreen<VerdictState>({
   const clearMulti = () => {
     window.clearTimeout(multiTimerRef.current);
     setMulti(null);
+  };
+
+  const removeDelay = () =>
+    window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ? 0 : recentRemoveMs;
+
+  const counterKeyFor = (item: RecentScanItem): CounterKey | null => {
+    if (item.counterKey) return item.counterKey;
+    if (item.outcome === 'needed') return 'neededCount';
+    if (item.outcome === 'owned') return 'repeatedCount';
+    return null;
   };
 
   const haptic = (outcome: ScanOutcome) => {
@@ -191,6 +209,7 @@ export function LiveScanScreen<VerdictState>({
   useEffect(() => {
     return () => {
       window.clearTimeout(multiTimerRef.current);
+      for (const timer of recentRemoveTimersRef.current) window.clearTimeout(timer);
       audioCtxRef.current?.close().catch(() => {});
     };
   }, []);
@@ -210,6 +229,29 @@ export function LiveScanScreen<VerdictState>({
     setVerdict(null);
     setAnnounce(pt.scan.discarded);
     setShowManual(true);
+  };
+
+  const removeRecent = (item: RecentScanItem) => {
+    if (item.removing) return;
+
+    const removed = onRemoveRecent?.(item.code, item.outcome) ?? false;
+    const counterKey = counterKeyFor(item);
+
+    setRecent((r) => r.map((x) => (x.code === item.code ? { ...x, removing: true } : x)));
+    if (removed && counterKey && !controlledCounters) {
+      setCounters((c) => ({
+        ...c,
+        [counterKey]: Math.max(0, c[counterKey] - 1),
+      }));
+    }
+    flashCounter.current += 1;
+    setAnnounce(pt.scan.removed + '​'.repeat(flashCounter.current % 2));
+
+    const timer = window.setTimeout(() => {
+      setRecent((r) => r.filter((x) => x.code !== item.code));
+      recentRemoveTimersRef.current = recentRemoveTimersRef.current.filter((t) => t !== timer);
+    }, removeDelay());
+    recentRemoveTimersRef.current.push(timer);
   };
 
   const displayedCounters = controlledCounters ?? counters;
@@ -267,11 +309,27 @@ export function LiveScanScreen<VerdictState>({
                 <div class="recent-cap">{recentCaption}</div>
                 <div class="recent" aria-label={pt.scan.recent}>
                   {recent.slice(0, 3).map((r) => (
-                    <div key={r.id} class="rd">
-                      <div class="rc">{r.label}</div>
-                      <div class={r.outcome === 'owned' ? 'rs rep' : 'rs nova'}>
-                        {r.tag ?? (r.outcome === 'owned' ? pt.scan.recentRep : pt.scan.recentNew)}
+                    <div key={r.id} class={r.removing ? 'rd removing' : 'rd'}>
+                      <div class="rd-copy">
+                        <div class="rc">{r.label}</div>
+                        <div class={r.outcome === 'owned' ? 'rs rep' : 'rs nova'}>
+                          {r.tag ?? (r.outcome === 'owned' ? pt.scan.recentRep : pt.scan.recentNew)}
+                        </div>
                       </div>
+                      {onRemoveRecent && (
+                        <button
+                          class="rd-remove"
+                          type="button"
+                          aria-label={pt.scan.removeRecent(r.label)}
+                          title={pt.scan.removeRecent(r.label)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            removeRecent(r);
+                          }}
+                        >
+                          ×
+                        </button>
+                      )}
                     </div>
                   ))}
                 </div>

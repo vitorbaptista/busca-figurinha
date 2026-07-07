@@ -40,6 +40,30 @@ describe('createPileSession', () => {
     expect(r.wholePile).toEqual(['A1', 'B2']);
   });
 
+  it('removes an existing code from the whole pile, take buckets and finish report', () => {
+    const s = createPileSession();
+    s.add(entry('A1'), 'take-mine');
+    s.add(entry('B2'), 'take-friends');
+    s.add(entry('C3'), 'skip');
+
+    expect(s.removeByCode('A1')).toBe(true);
+    expect(s.removeByCode('B2')).toBe(true);
+
+    expect(s.wholePile()).toEqual(['C3']);
+    expect(s.takenForMe()).toEqual([]);
+    expect(s.takenForFriends()).toEqual([]);
+    expect(s.finish().taken).toEqual([]);
+    expect(s.finish().wholePile).toEqual(['C3']);
+  });
+
+  it('returns false when removing a missing code', () => {
+    const s = createPileSession();
+    s.add(entry('A1'), 'take-mine');
+
+    expect(s.removeByCode('B2')).toBe(false);
+    expect(s.wholePile()).toEqual(['A1']);
+  });
+
   it('finish() does NOT clear (unlike session.finish) — reset() is explicit', () => {
     const s = createPileSession();
     s.add(entry('A1'), 'take-mine');

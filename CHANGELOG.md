@@ -3,6 +3,13 @@
 Notable changes to the sticker scanner. Newest first. No formal releases yet (deploys on push to
 `main`), so entries are grouped by date. Keep this updated when you ship something notable.
 
+## 2026-07-07 — Remover leituras recentes do escâner
+
+### Added
+- Os cartões de **Últimas leituras** em **Escanear** e **Conferir** agora têm um botão **×**. Ao tocar,
+  a leitura sai da faixa, o contador é ajustado e o relatório de **Terminar** não inclui mais aquela
+  figurinha.
+
 ## 2026-07-07 — Busca por voz vira toque-para-falar
 
 ### Changed

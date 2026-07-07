@@ -137,6 +137,7 @@ export function ScanScreen({
       onFinish={onFinish}
       processMatches={processMatches}
       onDiscardCode={discardCode}
+      onRemoveRecent={discardCode}
       renderVerdict={(state, actions) => (
         <Verdict
           state={state}
